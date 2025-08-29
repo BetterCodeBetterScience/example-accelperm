@@ -456,7 +456,7 @@
 
 - [x] **Validation and Testing** (2025-08-29)
   - [x] Rebuild native library successfully with improved implementation (2025-08-29)
-  - [x] Validate 5/5 native tests passing (2025-08-29) 
+  - [x] Validate 5/5 native tests passing (2025-08-29)
   - [x] Test Python ctypes integration working correctly (2025-08-29)
   - [x] Verify TFCE batch processing indexing issues resolved (2025-08-29)
 
@@ -479,7 +479,7 @@
   - [ ] Reduce memory fragmentation
   - [ ] Optimize tensor allocation
   - [ ] Add memory profiling
-- [ ] Optimize GPU kernels  
+- [ ] Optimize GPU kernels
   - [ ] Tune grid and block sizes
   - [ ] Optimize memory coalescing
   - [ ] Use shared memory effectively

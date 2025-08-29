@@ -46,7 +46,7 @@ struct ConnectedComponentsResult {
 
     ConnectedComponentsResult()
         : num_clusters(0), computation_time_ms(0.0), device_used(Device::CPU) {}
-    
+
     ConnectedComponentsResult(
         std::vector<int>&& labels,
         std::vector<int>&& cluster_sizes,

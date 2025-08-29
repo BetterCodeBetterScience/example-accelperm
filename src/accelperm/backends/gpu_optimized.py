@@ -633,8 +633,12 @@ class GPUOptimizedBackend(Backend):
 
             # Contrast variance: (n_permutations,)
             # Need to compute contrast @ (X'X)^(-1) @ contrast^T for each permutation
-            contrast_expanded = contrast.unsqueeze(0).expand(n_permutations, 1, -1)  # [n_perm, 1, n_reg]
-            contrast_transposed = contrast_expanded.transpose(1, 2)  # [n_perm, n_reg, 1]
+            contrast_expanded = contrast.unsqueeze(0).expand(
+                n_permutations, 1, -1
+            )  # [n_perm, 1, n_reg]
+            contrast_transposed = contrast_expanded.transpose(
+                1, 2
+            )  # [n_perm, n_reg, 1]
 
             contrast_var = (
                 torch.bmm(
@@ -676,7 +680,9 @@ class GPUOptimizedBackend(Backend):
         return {
             "beta": None,  # Not computed in batch mode
             "t_stat": result["t_stats"][:, :, 0],
-            "t_stats": result["t_stats"][:, :, 0],  # Also provide plural form for compatibility
+            "t_stats": result["t_stats"][
+                :, :, 0
+            ],  # Also provide plural form for compatibility
             "p_values": None,  # Computed separately via permutation testing
         }
 
