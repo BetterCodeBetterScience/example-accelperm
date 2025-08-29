@@ -166,7 +166,7 @@ def glm(
     design matrix and contrasts, similar to FSL's randomise command.
     """
     # Initialize backend factory
-    factory = BackendFactory()
+    BackendFactory()  # Initialize for side effects
 
     # Validate backend
     valid_backends = ["auto", "cpu", "mps", "gpu_optimized"]
@@ -282,12 +282,12 @@ def glm(
 
     except FileNotFoundError as e:
         console.print(f"[red]Error: File not found - {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     except Exception as e:
         console.print(f"[red]Error: {e}[/red]")
         if verbose:
             console.print_exception()
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
 
 
 def generate_permutation_null_distributions_gpu_optimized(
@@ -504,7 +504,18 @@ def _generate_null_distributions_batch(
         )
 
     # Handle streaming case: return both null distributions and original stats
-    if "original_stats" in locals() and original_stats is not None:
+    if "streaming_result" in locals() and streaming_result is not None:
+        # Return full streaming result with all computed data
+        return {
+            "null_distributions": streaming_result["null_distributions"],
+            "original_stats": streaming_result["original_stats"],
+            "is_streaming": streaming_result.get("is_streaming", True),
+            "corrected_p_values": streaming_result.get("corrected_p_values", {}),
+            "correction_methods": streaming_result.get(
+                "correction_methods", correction_methods
+            ),
+        }
+    elif "original_stats" in locals() and original_stats is not None:
         return {
             "null_distributions": null_distributions,
             "original_stats": original_stats,
@@ -650,10 +661,10 @@ def _generate_null_distributions_sequential(
 
                 # Transfer entire batch to GPU once
                 Y_batch_tensor = torch.from_numpy(Y_batch).float().to(backend.device)
-                X_tensor = torch.from_numpy(X).float().to(backend.device)
-                contrasts_tensor = (
-                    torch.from_numpy(contrasts).float().to(backend.device)
-                )
+                # X_tensor = torch.from_numpy(X).float().to(backend.device)
+                # contrasts_tensor = (
+                #     torch.from_numpy(contrasts).float().to(backend.device)
+                # )
 
                 # Process each dataset in batch on GPU
                 for i in range(current_batch_size):
@@ -773,7 +784,7 @@ def apply_permutation_corrections(
 
         if correction_method in ["voxel", "fwer", "none"]:
             # Voxel-level FWER correction using max-statistic method
-            null_max_t = null_distributions["max_t"][:, i]
+            # null_max_t = null_distributions["max_t"][:, i]
 
             # Create FWERCorrection with null distribution for this contrast
             corrector = FWERCorrection(null_distributions["t_stats"][:, :, i])
@@ -1016,11 +1027,19 @@ def run_glm(config: dict[str, Any]) -> dict[str, Any]:
                     "t_stat": perm_result["original_stats"],
                     "p_values": None,  # Not computed in streaming mode
                     "coefficients": None,  # Not computed in streaming mode
+                    "is_streaming": True,  # Mark as streaming for output handling
+                    "corrected_p_values": perm_result.get("corrected_p_values", {}),
+                    "correction_methods": perm_result.get("correction_methods", []),
                 }
                 if config["verbose"]:
                     console.print(
                         "[green]Used streaming approach - GLM and corrections computed together[/green]"
                     )
+                    if "corrected_p_values" in perm_result:
+                        methods = list(perm_result["corrected_p_values"].keys())
+                        console.print(
+                            f"[green]Corrected p-values computed for: {', '.join(methods)}[/green]"
+                        )
             else:
                 # Traditional case: use separate GLM result
                 if isinstance(perm_result, dict):
@@ -1032,8 +1051,21 @@ def run_glm(config: dict[str, Any]) -> dict[str, Any]:
             is_streaming = isinstance(perm_result, dict) and perm_result.get(
                 "is_streaming", False
             )
-            if not is_streaming:
+            if is_streaming:
+                # Streaming corrections already computed - create placeholder correction_results
+                correction_results = {}
+                for method in config["correction_methods"]:
+                    correction_results[method] = {
+                        "note": f"streaming corrections applied for {method}",
+                        "alpha": config["alpha"],
+                    }
+                if config["verbose"]:
+                    console.print(
+                        "[yellow]Corrections already computed in streaming mode[/yellow]"
+                    )
+            elif not is_streaming:
                 # Traditional path: apply corrections separately
+                correction_results = {}
                 for method in config["correction_methods"]:
                     if config["verbose"]:
                         console.print(f"Applying {method.upper()} correction...")
@@ -1105,20 +1137,65 @@ def run_glm(config: dict[str, Any]) -> dict[str, Any]:
             t_output = config["output_dir"] / f"tstat_{contrast_name}.nii.gz"
             output_writer.save_statistical_map(t_map, affine, t_output, "t-stat")
 
-            # Save uncorrected p-value map
+            # Save uncorrected p-value map (FSL convention: 1-p for easier thresholding)
+            p_map_fsl = 1.0 - p_map  # Convert to FSL convention
             p_output = config["output_dir"] / f"pvals_{contrast_name}.nii.gz"
-            output_writer.save_p_value_map(p_map, affine, p_output)
+            output_writer.save_p_value_map(p_map_fsl, affine, p_output)
 
-            # Save corrected p-values for each correction method (skip in streaming mode)
+            # Save corrected p-values for each correction method
             for method, method_results in correction_results.items():
-                # Skip saving corrected results in streaming mode
-                if "note" in method_results and "streaming" in method_results["note"]:
+                # Check if this is streaming mode with corrected p-values
+                if (
+                    glm_result.get("is_streaming")
+                    and "corrected_p_values" in glm_result
+                    and method in glm_result["corrected_p_values"]
+                ):
+                    # Get corrected p-values from streaming result
+                    corrected_p = glm_result["corrected_p_values"][method]
+
+                    # Extract p-values for this contrast
+                    corrected_p_map = (
+                        corrected_p[:, i].reshape(spatial_shape)
+                        if spatial_shape
+                        else corrected_p[:, i].reshape(-1, 1, 1)
+                    )
+
+                    # Convert to FSL convention (1-p for easier thresholding)
+                    corrected_p_map_fsl = 1.0 - corrected_p_map
+
+                    # Save corrected p-values
+                    corrected_output = (
+                        config["output_dir"] / f"corrp_{contrast_name}_{method}.nii.gz"
+                    )
+                    output_writer.save_p_value_map(
+                        corrected_p_map_fsl, affine, corrected_output
+                    )
+
+                    # Create significance mask (use original p-values for thresholding)
+                    sig_map = (corrected_p_map <= config["alpha"]).astype(float)
+                    sig_output = (
+                        config["output_dir"] / f"sig_{contrast_name}_{method}.nii.gz"
+                    )
+                    output_writer.save_statistical_map(
+                        sig_map, affine, sig_output, "significance"
+                    )
+
                     if config["verbose"]:
+                        n_sig = int(np.sum(sig_map))
                         console.print(
-                            f"[yellow]Skipping {method} corrected p-values (computed during streaming)[/yellow]"
+                            f"[green]Saved {method} corrected results: {n_sig} significant voxels at alpha={config['alpha']}[/green]"
                         )
                     continue
 
+                # Skip placeholder results from old streaming mode
+                if "note" in method_results and "streaming" in method_results["note"]:
+                    if config["verbose"]:
+                        console.print(
+                            f"[yellow]Skipping {method} corrected p-values (no data available)[/yellow]"
+                        )
+                    continue
+
+                # Traditional correction mode
                 corrected_result = method_results[f"contrast_{i}"]
 
                 # Reshape corrected results back to 3D spatial dimensions if needed
@@ -1137,12 +1214,15 @@ def run_glm(config: dict[str, Any]) -> dict[str, Any]:
                         -1, 1, 1
                     )
 
+                # Convert to FSL convention (1-p for easier thresholding)
+                corrected_p_map_fsl = 1.0 - corrected_p_map
+
                 # Save corrected p-values
                 corrected_output = (
                     config["output_dir"] / f"corrp_{contrast_name}_{method}.nii.gz"
                 )
                 output_writer.save_p_value_map(
-                    corrected_p_map, affine, corrected_output
+                    corrected_p_map_fsl, affine, corrected_output
                 )
 
                 # Save significance mask
@@ -1174,9 +1254,15 @@ def run_glm(config: dict[str, Any]) -> dict[str, Any]:
         # Add correction summary for each method (skip detailed results in streaming mode)
         for method, method_results in correction_results.items():
             # Check if this is streaming mode (placeholder structure)
-            if isinstance(method_results, dict) and "note" in method_results and "streaming" in method_results["note"]:
+            if (
+                isinstance(method_results, dict)
+                and "note" in method_results
+                and "streaming" in method_results["note"]
+            ):
                 # Streaming mode: Add basic method info only
-                results_summary[f"{method}_correction"] = "Applied during streaming computation"
+                results_summary[
+                    f"{method}_correction"
+                ] = "Applied during streaming computation"
                 results_summary[f"{method}_alpha"] = method_results.get("alpha", "N/A")
             else:
                 # Traditional mode: Add detailed per-contrast results

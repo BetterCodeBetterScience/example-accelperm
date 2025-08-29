@@ -538,36 +538,6 @@ git push origin feature/implement-tfce
 - Inline comments for complex logic
 - Example usage in docstrings
 
-## Next Steps Checklist
-
-### Immediate Actions (Week 1)
-- [ ] Set up project structure
-- [ ] Configure development environment
-- [ ] Initialize Git repository
-- [ ] Set up CI/CD pipeline
-- [ ] Create initial test suite structure
-
-### Short-term Goals (Weeks 2-4)
-- [ ] Implement core architecture
-- [ ] Create backend abstraction
-- [ ] Develop CPU backend
-- [ ] Basic NIfTI I/O
-- [ ] GLM implementation
-
-### Medium-term Goals (Weeks 5-12)
-- [ ] MPS backend implementation
-- [ ] CUDA backend implementation
-- [ ] Permutation strategies
-- [ ] TFCE implementation
-- [ ] Performance optimization
-
-### Long-term Goals (Weeks 13-18)
-- [ ] Comprehensive validation
-- [ ] Documentation completion
-- [ ] Example notebooks
-- [ ] Community feedback
-- [ ] Release preparation
-
 ## Success Metrics Dashboard
 
 ### Performance Metrics

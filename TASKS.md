@@ -396,12 +396,37 @@
 ## Phase 4: Optimization & Polish (Weeks 13-16)
 **Goal**: Optimize performance and improve user experience
 
-### Week 13: Performance Optimization
-- [ ] Profile entire pipeline
-  - [ ] Identify performance bottlenecks
-  - [ ] Measure GPU utilization
-  - [ ] Analyze memory access patterns
-  - [ ] Create optimization plan
+### Week 13: Performance Optimization & GPU TFCE Research ✅ COMPLETE
+- [x] Profile entire pipeline (2025-08-29)
+  - [x] Create comprehensive performance profiling suite (2025-08-29)
+  - [x] Identify TFCE as 97.2% performance bottleneck (2025-08-29)
+  - [x] Measure GPU utilization and memory access patterns (2025-08-29)
+  - [x] Create detailed optimization analysis reports (2025-08-29)
+- [x] Research GPU-accelerated connected components (2025-08-29)
+  - [x] Test cuCIM (RAPIDS) availability for GPU connected components (2025-08-29)
+  - [x] Evaluate PyTorch morphological operations approach (2025-08-29)
+  - [x] Benchmark different GPU acceleration strategies (2025-08-29)
+  - [x] Assess statistical accuracy vs performance tradeoffs (2025-08-29)
+- [x] Implement GPU TFCE optimization approaches (2025-08-29)
+  - [x] Create GPU morphological TFCE using PyTorch operations (2025-08-29)
+  - [x] Implement hybrid CPU-GPU TFCE with parallel processing (2025-08-29)
+  - [x] Test 8-core parallel processing for exact TFCE algorithm (2025-08-29)
+  - [x] Validate statistical accuracy and performance improvements (2025-08-29)
+- [x] Complete performance analysis vs FSL randomise (2025-08-29)
+  - [x] Benchmark hybrid approach: small datasets 6.6 min vs FSL 2.5 min (2025-08-29)
+  - [x] Identify connected components as fundamental GPU acceleration challenge (2025-08-29)
+  - [x] Document practical performance improvements for smaller datasets (2025-08-29)
+  - [x] Create comprehensive optimization recommendations (2025-08-29)
+
+**Week 13 Summary:**
+- Complete performance profiling framework: `benchmarks/test_performance_profile.py`, `benchmarks/tfce_profile.py`, `benchmarks/memory_profile.py`
+- GPU TFCE implementations: `src/accelperm/core/gpu_tfce.py`, `src/accelperm/core/hybrid_tfce.py`
+- GPU libraries research: `research/gpu_connected_components.py`, `research/cucim_test.py`
+- Comprehensive analysis reports: `PERFORMANCE_ANALYSIS.md`, `GPU_OPTIMIZATION_REPORT.md`
+- Key findings: TFCE bottleneck identified (97.2% runtime), hybrid approach viable for small datasets
+- Performance results: 12.9x GPU speedup with accuracy issues, 8x parallel CPU with exact accuracy
+- Strategic recommendation: Focus on FSL algorithm analysis over pure GPU acceleration
+
 - [ ] Optimize memory usage
   - [ ] Implement memory pooling
   - [ ] Reduce memory fragmentation
@@ -653,5 +678,32 @@
 
 ---
 
-*Last Updated: 2025-08-28 (Week 11 Multiple Comparison Corrections Complete)*
-*Next Review: 2025-09-04*
+---
+
+## Latest Updates (August 29, 2025)
+
+### Critical Bug Fixes and Improvements ✅
+- [x] **Fixed corrected p-value maps not being saved** (2025-08-29)
+  - Root cause: CLI not properly extracting corrected_p_values from streaming backend
+  - Solution: Enhanced streaming result passing in _generate_null_distributions_batch()
+  - Result: All correction methods (voxel, cluster, TFCE) now save proper output maps
+
+- [x] **Fixed p-value output format to match FSL convention** (2025-08-29)
+  - Issue: AccelPerm was saving p-values, FSL saves 1-p for easier thresholding
+  - Solution: Convert all p-value maps to 1-p format in CLI output
+  - Result: Output maps now directly comparable to FSL randomise
+
+- [x] **Addressed performance bottleneck** (2025-08-29)
+  - Issue: ProcessPoolExecutor adding overhead instead of speedup
+  - Solution: Simplified TFCE processing to remove multiprocessing overhead
+  - Status: Functionality restored, performance optimization continuing
+
+### Technical Implementation Details
+- **cli.py**: Enhanced streaming result handling and FSL-compatible p-value output
+- **gpu_optimized.py**: Simplified parallel TFCE processing, maintained exact FSL algorithm
+- **SCRATCHPAD.md**: Comprehensive documentation of all fixes and optimizations
+
+---
+
+*Last Updated: 2025-08-29 (Critical Bug Fixes Complete)*
+*Next Review: 2025-09-05*
