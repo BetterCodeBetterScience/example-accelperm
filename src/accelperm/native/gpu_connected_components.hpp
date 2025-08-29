@@ -236,8 +236,8 @@ namespace fsl_compat {
 
 // C interface for Python bindings
 extern "C" {
-    // Opaque handle for C interface
-    typedef struct GPUConnectedComponents_Handle* GPUConnectedComponents_t;
+    // Opaque handle for C interface (defined in implementation file)
+    typedef void* GPUConnectedComponents_t;
 
     // C API functions
     GPUConnectedComponents_t gpu_cc_create(int device_type, int enable_validation);

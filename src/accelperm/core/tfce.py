@@ -113,9 +113,9 @@ class TFCEProcessor:
                 self._gpu_cc = GPUConnectedComponents(device=gpu_device_enum)
                 self._gpu_connectivity = gpu_connectivity
 
-                from accelperm.utils.logging import get_logger
+                from accelperm.utils.logging import LogLevel, setup_logger
 
-                logger = get_logger(__name__)
+                logger = setup_logger(name=__name__, level=LogLevel.INFO)
                 logger.info(
                     f"Initialized GPU TFCE with device: {self._gpu_cc.get_device_info()}"
                 )

@@ -1,0 +1,1 @@
+/opt/homebrew/opt/llvm/bin/clang++ -O3 -DNDEBUG -march=native -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/test_gpu_cc.dir/test_connected_components.cpp.o -o test_gpu_cc  -Wl,-rpath,/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native libgpu_connected_components.1.0.0.dylib

@@ -1,0 +1,9 @@
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/gpu_connected_components.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/test_gpu_cc.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/test.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/edit_cache.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/rebuild_cache.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/list_install_components.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/install.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/install/local.dir
+/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/install/strip.dir

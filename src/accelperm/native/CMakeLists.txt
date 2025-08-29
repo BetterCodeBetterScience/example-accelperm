@@ -61,13 +61,21 @@ set(SOURCES
     device_manager.cpp
 )
 
-# Platform-specific sources
-if(HAVE_CUDA)
+# Platform-specific sources (only add if files exist)
+if(HAVE_CUDA AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cuda_connected_components.cu")
     list(APPEND SOURCES cuda_connected_components.cu)
+    message(STATUS "Adding CUDA implementation")
+elseif(HAVE_CUDA)
+    message(STATUS "CUDA detected but implementation file not found - using CPU fallback")
+    set(HAVE_CUDA FALSE)
 endif()
 
-if(HAVE_METAL)
+if(HAVE_METAL AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/metal_connected_components.mm")
     list(APPEND SOURCES metal_connected_components.mm)
+    message(STATUS "Adding Metal implementation")
+elseif(HAVE_METAL)
+    message(STATUS "Metal detected but implementation file not found - using CPU fallback")
+    set(HAVE_METAL FALSE)
 endif()
 
 # Create the shared library

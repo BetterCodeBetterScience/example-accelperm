@@ -35,6 +35,31 @@ ConnectedComponentsResult compute_components_metal_impl(
 );
 #endif
 
+// Stub implementations when backends are not available
+#ifdef HAVE_CUDA
+// Stub CUDA implementation (fallback to CPU when real implementation not available)
+ConnectedComponentsResult compute_components_cuda_impl(
+    const std::vector<float>& data,
+    const std::vector<int>& dimensions,
+    Connectivity connectivity
+) {
+    // Fallback to FSL reference implementation
+    return fsl_compat::reference_implementation(data, dimensions, connectivity);
+}
+#endif
+
+#ifdef HAVE_METAL
+// Stub Metal implementation (fallback to CPU when real implementation not available)
+ConnectedComponentsResult compute_components_metal_impl(
+    const std::vector<float>& data,
+    const std::vector<int>& dimensions,
+    Connectivity connectivity
+) {
+    // Fallback to FSL reference implementation
+    return fsl_compat::reference_implementation(data, dimensions, connectivity);
+}
+#endif
+
 // Memory pool for GPU allocations
 class GPUMemoryPool {
 public:
@@ -450,18 +475,19 @@ extern "C" {
                 static_cast<Device>(device_type),
                 enable_validation != 0
             );
-            return handle;
+            return static_cast<GPUConnectedComponents_t>(handle);
         } catch (const std::exception&) {
             return nullptr;
         }
     }
 
-    void gpu_cc_destroy(GPUConnectedComponents_t handle) {
+    void gpu_cc_destroy(GPUConnectedComponents_t handle_ptr) {
+        auto* handle = static_cast<GPUConnectedComponents_Handle*>(handle_ptr);
         delete handle;
     }
 
     int gpu_cc_compute_components(
-        GPUConnectedComponents_t handle,
+        GPUConnectedComponents_t handle_ptr,
         const float* data,
         int data_size,
         const int* dimensions,
@@ -470,6 +496,7 @@ extern "C" {
         int* cluster_sizes_out,
         int* num_clusters_out
     ) {
+        auto* handle = static_cast<GPUConnectedComponents_Handle*>(handle_ptr);
         if (!handle || !handle->impl) return -1;
 
         try {
@@ -492,7 +519,7 @@ extern "C" {
     }
 
     int gpu_cc_process_tfce_stream(
-        GPUConnectedComponents_t handle,
+        GPUConnectedComponents_t handle_ptr,
         const float* stat_map,
         const int* dimensions,
         const float* thresholds,
@@ -503,6 +530,7 @@ extern "C" {
         int connectivity,
         float delta_h
     ) {
+        auto* handle = static_cast<GPUConnectedComponents_Handle*>(handle_ptr);
         if (!handle || !handle->impl) return -1;
 
         try {
@@ -519,7 +547,8 @@ extern "C" {
         }
     }
 
-    const char* gpu_cc_get_device_info(GPUConnectedComponents_t handle) {
+    const char* gpu_cc_get_device_info(GPUConnectedComponents_t handle_ptr) {
+        auto* handle = static_cast<GPUConnectedComponents_Handle*>(handle_ptr);
         if (!handle || !handle->impl) return nullptr;
 
         try {
@@ -531,12 +560,13 @@ extern "C" {
     }
 
     int gpu_cc_validate_against_fsl(
-        GPUConnectedComponents_t handle,
+        GPUConnectedComponents_t handle_ptr,
         const float* data,
         int data_size,
         const int* dimensions,
         int connectivity
     ) {
+        auto* handle = static_cast<GPUConnectedComponents_Handle*>(handle_ptr);
         if (!handle || !handle->impl) return 0;
 
         try {

@@ -42,9 +42,9 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 
 from accelperm.exceptions import AccelPermError
-from accelperm.utils.logging import get_logger
+from accelperm.utils.logging import LogLevel, setup_logger
 
-logger = get_logger(__name__)
+logger = setup_logger(name=__name__, level=LogLevel.INFO)
 
 
 class Device(Enum):
