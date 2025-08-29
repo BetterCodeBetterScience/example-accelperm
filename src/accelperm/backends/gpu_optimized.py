@@ -171,11 +171,16 @@ class GPUOptimizedBackend(Backend):
         Y: np.ndarray,
         X: np.ndarray,
         contrasts: np.ndarray,
-        permutations: np.ndarray,
+        permutations: np.ndarray | torch.Tensor,  # Accept GPU tensor!
     ) -> dict[str, Any]:
         """Compute GLM for all permutations keeping results on GPU for longer processing."""
         n_voxels, n_subjects = Y.shape
-        n_permutations = permutations.shape[1]
+
+        # Handle GPU tensors efficiently
+        if isinstance(permutations, torch.Tensor):
+            n_permutations = permutations.shape[1]
+        else:
+            n_permutations = permutations.shape[1]
 
         # Convert to tensors with optimal dtype
         dtype = torch.float16 if self.use_mixed_precision else torch.float32
@@ -190,15 +195,22 @@ class GPUOptimizedBackend(Backend):
             autocast_context = nullcontext()
 
         with autocast_context:
-            # Move data to GPU once
+            # Move data to GPU - OPTIMIZATION: Skip transfer for data already on GPU
             Y_gpu = torch.from_numpy(Y.astype(np.float32)).to(self.device, dtype=dtype)
             X_gpu = torch.from_numpy(X.astype(np.float32)).to(self.device, dtype=dtype)
             contrasts_gpu = torch.from_numpy(contrasts.astype(np.float32)).to(
                 self.device, dtype=dtype
             )
-            perms_gpu = torch.from_numpy(permutations.astype(np.float32)).to(
-                self.device, dtype=dtype
-            )
+
+            # CRITICAL OPTIMIZATION: Handle GPU tensor permutations efficiently
+            if isinstance(permutations, torch.Tensor):
+                # Already on GPU - use directly with proper dtype!
+                perms_gpu = permutations.to(dtype=dtype)
+            else:
+                # NumPy array - transfer to GPU
+                perms_gpu = torch.from_numpy(permutations.astype(np.float32)).to(
+                    self.device, dtype=dtype
+                )
 
             # Pre-compute design matrix inverse for all permutations
             X_batch = self._create_permuted_design_matrices(X_gpu, perms_gpu)
@@ -272,7 +284,7 @@ class GPUOptimizedBackend(Backend):
         Y: np.ndarray,
         X: np.ndarray,
         contrasts: np.ndarray,
-        permutations: np.ndarray,
+        permutations: np.ndarray | torch.Tensor,  # Accept GPU tensor directly!
         correction_methods: list[str],
         spatial_shape: tuple[int, ...] = None,
         **correction_params,
@@ -286,7 +298,18 @@ class GPUOptimizedBackend(Backend):
         """
         n_voxels, n_subjects = Y.shape
         n_contrasts = contrasts.shape[0]
-        n_permutations = permutations.shape[1]
+
+        # Handle GPU tensor permutations efficiently
+        if isinstance(permutations, torch.Tensor):
+            # Already on GPU - use directly!
+            n_permutations = permutations.shape[1]
+            permutations_gpu = permutations
+            permutations_cpu = None  # Defer CPU conversion
+        else:
+            # NumPy array - will need to transfer to GPU
+            n_permutations = permutations.shape[1]
+            permutations_gpu = None  # Will create later
+            permutations_cpu = permutations
 
         # Initialize null distribution accumulators
         need_voxel = "voxel" in correction_methods
@@ -313,22 +336,54 @@ class GPUOptimizedBackend(Backend):
                 gpu_device=correction_params.get("gpu_device", "auto"),
             )
 
-        # Calculate chunk size with aggressive optimization
-        base_chunk_size = self._calculate_optimal_chunk_size(
-            n_voxels, n_subjects, n_contrasts
+        # AGGRESSIVE OPTIMIZATION: Try to process everything at once if possible
+        # Estimate memory requirement for all permutations at once
+        bytes_per_element = 4  # float32
+        total_memory_gb = (
+            n_voxels * n_permutations * n_contrasts * bytes_per_element / (1024**3)
         )
-        # OPTIMIZATION: Enforce ≤3 chunks to minimize setup/teardown overhead
-        chunk_size = self._enforce_max_chunk_limit(
-            base_chunk_size, n_permutations, max_chunks=3
-        )
-        n_chunks = (n_permutations + chunk_size - 1) // chunk_size
 
-        # Log optimization results for verification
-        if hasattr(self, "_debug") and self._debug:
-            old_chunks = (n_permutations + base_chunk_size - 1) // base_chunk_size
-            print(
-                f"CHUNKING OPTIMIZATION: {old_chunks} → {n_chunks} chunks (chunk_size: {base_chunk_size} → {chunk_size})"
+        # Check available GPU memory
+        if self.device.type == "mps":
+            # MPS: Be more conservative but still try for single pass
+            available_memory_gb = 8  # Assume 8GB available on Apple Silicon
+            can_process_all = (
+                total_memory_gb < available_memory_gb * 0.5
+            )  # Use 50% of available
+        else:
+            # CUDA: Can query actual memory
+            available_memory_gb = 16  # Assume 16GB for now
+            can_process_all = (
+                total_memory_gb < available_memory_gb * 0.7
+            )  # Use 70% of available
+
+        if can_process_all:
+            # OPTIMAL: Process everything in ONE pass - no chunking overhead!
+            chunk_size = n_permutations
+            n_chunks = 1
+            if hasattr(self, "_debug") or True:  # Always log this optimization
+                print(
+                    f"GPU OPTIMIZATION: Processing ALL {n_permutations} permutations in ONE pass!"
+                )
+                print(f"Estimated memory usage: {total_memory_gb:.2f} GB")
+        else:
+            # Fall back to chunking only if necessary
+            base_chunk_size = self._calculate_optimal_chunk_size(
+                n_voxels, n_subjects, n_contrasts
             )
+            # Still try to minimize chunks
+            chunk_size = self._enforce_max_chunk_limit(
+                base_chunk_size, n_permutations, max_chunks=3
+            )
+            n_chunks = (n_permutations + chunk_size - 1) // chunk_size
+
+            if hasattr(self, "_debug") or True:
+                print(
+                    f"Memory constraint: Using {n_chunks} chunks of {chunk_size} permutations"
+                )
+                print(
+                    f"Total memory needed: {total_memory_gb:.2f} GB (too large for single pass)"
+                )
 
         # Store only the original t-statistics (first permutation)
         original_t_stats = None
@@ -340,8 +395,13 @@ class GPUOptimizedBackend(Backend):
             start_idx = chunk_idx * chunk_size
             end_idx = min(start_idx + chunk_size, n_permutations)
 
-            # Extract chunk of permutations
-            chunk_perms = permutations[:, start_idx:end_idx]
+            # Extract chunk of permutations - use GPU tensor when available!
+            if permutations_gpu is not None:
+                # OPTIMIZATION: Already on GPU - no transfer needed!
+                chunk_perms = permutations_gpu[:, start_idx:end_idx]
+            else:
+                # Fall back to CPU array
+                chunk_perms = permutations_cpu[:, start_idx:end_idx]
 
             # OPTIMIZATION: Compute GLM and keep entirely on GPU - minimize CPU transfers
             chunk_result = self._compute_glm_batch_single_gpu_resident(
@@ -381,7 +441,12 @@ class GPUOptimizedBackend(Backend):
                 # Prepare next chunk for overlapped processing
                 next_start_idx = (chunk_idx + 1) * chunk_size
                 next_end_idx = min(next_start_idx + chunk_size, n_permutations)
-                next_chunk_perms = permutations[:, next_start_idx:next_end_idx]
+
+                # Use GPU tensor when available
+                if permutations_gpu is not None:
+                    next_chunk_perms = permutations_gpu[:, next_start_idx:next_end_idx]
+                else:
+                    next_chunk_perms = permutations_cpu[:, next_start_idx:next_end_idx]
 
                 # Pre-compute next chunk on GPU (asynchronous with CPU processing)
                 # This keeps the GPU active while CPU does connected components analysis

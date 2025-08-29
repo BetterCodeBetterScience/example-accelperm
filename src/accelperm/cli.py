@@ -456,11 +456,12 @@ def _generate_null_distributions_batch(
                     )
 
             # Streaming GLM + corrections in one pass
+            # CRITICAL: Keep permutations on GPU - don't transfer to CPU!
             streaming_result = backend.compute_glm_batch_with_streaming_corrections(
                 Y,
                 X,
                 contrasts,
-                permutations.cpu().numpy(),
+                permutations,  # Keep as GPU tensor, don't convert to CPU!
                 correction_methods=correction_methods,
                 spatial_shape=spatial_shape,
                 tfce_height=tfce_height,
