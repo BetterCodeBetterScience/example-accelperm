@@ -49,21 +49,21 @@ class GPUConnectedComponents {
 public:
     // Initialize with device selection
     GPUConnectedComponents(Device device = Device::AUTO);
-    
+
     // Single image connected components
     ConnectedComponentsResult compute_components(
         const float* data,
         const int* dimensions,
         int connectivity = 6
     );
-    
+
     // Batch processing for TFCE (key optimization)
     std::vector<ConnectedComponentsResult> compute_components_batch(
         const std::vector<const float*>& thresholded_images,
         const int* dimensions,
         int connectivity = 6
     );
-    
+
     // Memory-efficient streaming for large permutation sets
     void process_tfce_stream(
         const float* stat_map,
@@ -110,10 +110,10 @@ private:
     Device device_;
     std::unique_ptr<GPUMemoryPool> memory_pool_;
     std::unique_ptr<ConnectedComponentsKernel> kernel_;
-    
+
 public:
     // FSL-compatible interface
-    std::pair<std::vector<int>, std::vector<int>> 
+    std::pair<std::vector<int>, std::vector<int>>
     connected_components_fsl_compatible(
         const std::vector<float>& data,
         const std::vector<int>& dimensions,
@@ -166,10 +166,10 @@ class GPUConnectedComponents:
     def __init__(self, device: Device = Device.AUTO):
         self._lib = ctypes.CDLL('./gpu_connected_components.so')
         self._setup_ctypes_interface()
-    
+
     def compute_components(
-        self, 
-        data: np.ndarray, 
+        self,
+        data: np.ndarray,
         connectivity: int = 6
     ) -> tuple[np.ndarray, np.ndarray]:
         # Direct interface to C++ implementation
@@ -222,7 +222,7 @@ class GPUConnectedComponents:
 
 ### Challenge 1: GPU Union-Find Algorithm
 **Problem**: Traditional union-find is inherently serial
-**Solution**: 
+**Solution**:
 - Use parallel GPU union-find with atomic operations
 - Implement multiple passes for equivalence resolution
 - Fall back to CPU for complex cases
@@ -251,7 +251,7 @@ class TFCEProcessor:
     def __init__(self, use_gpu_cc: bool = True):
         if use_gpu_cc:
             self.gpu_cc = GPUConnectedComponents()
-        
+
     def enhance(self, stat_map, spatial_shape, **kwargs):
         if hasattr(self, 'gpu_cc'):
             # Use GPU-accelerated connected components

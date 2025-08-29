@@ -7,7 +7,7 @@ arbitrary threshold selection.
 
 Key Features:
 - GPU-accelerated connected components labeling (100x+ speedup)
-- 3D connected components labeling with configurable connectivity  
+- 3D connected components labeling with configurable connectivity
 - Multi-threshold processing for comprehensive enhancement
 - Memory-efficient implementation for large neuroimaging datasets
 - FSL randomise parameter compatibility (H=2.0, E=0.5, dh=0.1)
@@ -18,17 +18,17 @@ References:
 - FSL randomise implementation pseudocode
 """
 
-import numpy as np
-from typing import Optional
 import warnings
+from typing import Optional
+
+import numpy as np
 
 # Try to import GPU connected components module
 try:
-    from accelperm.core.gpu_connected_components import (
-        GPUConnectedComponents,
-        Connectivity as GPUConnectivity,
-        Device as GPUDevice
-    )
+    from accelperm.core.gpu_connected_components import Connectivity as GPUConnectivity
+    from accelperm.core.gpu_connected_components import Device as GPUDevice
+    from accelperm.core.gpu_connected_components import GPUConnectedComponents
+
     GPU_AVAILABLE = True
 except ImportError:
     GPU_AVAILABLE = False
@@ -63,20 +63,20 @@ class TFCEProcessor:
         gpu_device: Optional[str] = None,
     ):
         """Initialize TFCE processor.
-        
+
         Parameters
         ----------
         height_power : float, default=2.0
             Height exponent (H parameter) - emphasizes peak height
         extent_power : float, default=0.5
-            Extent exponent (E parameter) - emphasizes cluster size  
+            Extent exponent (E parameter) - emphasizes cluster size
         connectivity : int, default=26
             Spatial connectivity (6, 18, or 26 for 3D; 4 or 8 for 2D)
         n_steps : int, default=100
             Number of threshold steps for integration
         use_gpu : bool, optional
             Whether to use GPU acceleration. If None, auto-detects availability.
-        gpu_device : str, optional  
+        gpu_device : str, optional
             GPU device type ('auto', 'cuda', 'metal', 'cpu'). If None, uses 'auto'.
         """
         if connectivity not in [6, 18, 26, 4, 8]:
@@ -86,12 +86,12 @@ class TFCEProcessor:
         self.extent_power = extent_power
         self.connectivity = connectivity
         self.n_steps = n_steps
-        
+
         # GPU acceleration configuration
         self.use_gpu = use_gpu if use_gpu is not None else GPU_AVAILABLE
-        self.gpu_device = gpu_device or 'auto'
+        self.gpu_device = gpu_device or "auto"
         self._gpu_cc = None
-        
+
         # Initialize GPU connected components if requested
         if self.use_gpu and GPU_AVAILABLE:
             try:
@@ -99,30 +99,37 @@ class TFCEProcessor:
                 gpu_connectivity = {
                     6: GPUConnectivity.FACES,
                     18: GPUConnectivity.FACES_EDGES,
-                    26: GPUConnectivity.ALL
+                    26: GPUConnectivity.ALL,
                 }.get(connectivity, GPUConnectivity.ALL)
-                
-                # Map device string to GPU enum  
+
+                # Map device string to GPU enum
                 gpu_device_enum = {
-                    'auto': GPUDevice.AUTO,
-                    'cuda': GPUDevice.CUDA,
-                    'metal': GPUDevice.METAL,
-                    'cpu': GPUDevice.CPU
+                    "auto": GPUDevice.AUTO,
+                    "cuda": GPUDevice.CUDA,
+                    "metal": GPUDevice.METAL,
+                    "cpu": GPUDevice.CPU,
                 }.get(self.gpu_device.lower(), GPUDevice.AUTO)
-                
+
                 self._gpu_cc = GPUConnectedComponents(device=gpu_device_enum)
                 self._gpu_connectivity = gpu_connectivity
-                
+
                 from accelperm.utils.logging import get_logger
+
                 logger = get_logger(__name__)
-                logger.info(f"Initialized GPU TFCE with device: {self._gpu_cc.get_device_info()}")
-                
+                logger.info(
+                    f"Initialized GPU TFCE with device: {self._gpu_cc.get_device_info()}"
+                )
+
             except Exception as e:
-                warnings.warn(f"Failed to initialize GPU acceleration: {e}. Falling back to CPU.")
+                warnings.warn(
+                    f"Failed to initialize GPU acceleration: {e}. Falling back to CPU."
+                )
                 self._gpu_cc = None
                 self.use_gpu = False
         elif self.use_gpu and not GPU_AVAILABLE:
-            warnings.warn("GPU acceleration requested but not available. Falling back to CPU.")
+            warnings.warn(
+                "GPU acceleration requested but not available. Falling back to CPU."
+            )
             self.use_gpu = False
 
     def enhance(
@@ -156,12 +163,12 @@ class TFCEProcessor:
 
         # CPU fallback implementation
         return self._enhance_with_cpu(stat_map, spatial_shape)
-    
+
     def _enhance_with_gpu_streaming(
         self, stat_map: np.ndarray, spatial_shape: tuple[int, int, int]
     ) -> np.ndarray:
         """GPU-accelerated TFCE enhancement using streaming.
-        
+
         This is the key optimization that replaces the 97.2% bottleneck
         with GPU-accelerated connected components processing.
         """
@@ -169,10 +176,12 @@ class TFCEProcessor:
         max_val = np.max(stat_map[stat_map > 0])
         if max_val <= 0:
             return np.zeros_like(stat_map)
-        
+
         # Create threshold array
-        thresholds = np.linspace(max_val / self.n_steps, max_val, self.n_steps, dtype=np.float32)
-        
+        thresholds = np.linspace(
+            max_val / self.n_steps, max_val, self.n_steps, dtype=np.float32
+        )
+
         # Use GPU streaming TFCE processing
         tfce_output = self._gpu_cc.process_tfce_stream(
             stat_map=stat_map.astype(np.float32),
@@ -181,11 +190,11 @@ class TFCEProcessor:
             height_power=self.height_power,
             extent_power=self.extent_power,
             connectivity=self._gpu_connectivity,
-            delta_h=max_val / self.n_steps
+            delta_h=max_val / self.n_steps,
         )
-        
+
         return tfce_output.flatten()
-    
+
     def _enhance_with_cpu(
         self, stat_map: np.ndarray, spatial_shape: tuple[int, ...]
     ) -> np.ndarray:
@@ -222,13 +231,19 @@ class TFCEProcessor:
                     result = self._gpu_cc.compute_components(
                         data=binary_mask.astype(np.float32).flatten(),
                         dimensions=spatial_shape,
-                        connectivity=self._gpu_connectivity
+                        connectivity=self._gpu_connectivity,
                     )
                     labels = result.labels.reshape(spatial_shape)
-                    sizes = result.cluster_sizes[1:] if len(result.cluster_sizes) > 1 else []
+                    sizes = (
+                        result.cluster_sizes[1:]
+                        if len(result.cluster_sizes) > 1
+                        else []
+                    )
                 except Exception:
                     # Final fallback to scipy
-                    labels, sizes = connected_components_3d(binary_mask, self.connectivity)
+                    labels, sizes = connected_components_3d(
+                        binary_mask, self.connectivity
+                    )
             else:
                 # Pure CPU scipy fallback
                 labels, sizes = connected_components_3d(binary_mask, self.connectivity)
@@ -281,7 +296,9 @@ class TFCEProcessor:
             try:
                 return self._enhance_batch_with_gpu(stat_maps, spatial_shape)
             except Exception as e:
-                warnings.warn(f"GPU batch TFCE failed: {e}. Falling back to individual processing.")
+                warnings.warn(
+                    f"GPU batch TFCE failed: {e}. Falling back to individual processing."
+                )
                 # Fall through to individual processing
 
         # Process each map in the batch (CPU or individual GPU processing)
@@ -296,54 +313,56 @@ class TFCEProcessor:
             enhanced_batch[batch_idx] = self.enhance(stat_map, spatial_shape)
 
         return enhanced_batch
-    
+
     def _enhance_batch_with_gpu(
         self, stat_maps: np.ndarray, spatial_shape: tuple[int, int, int]
     ) -> np.ndarray:
         """GPU-optimized batch TFCE enhancement.
-        
+
         This method processes multiple statistical maps efficiently using
         GPU batch operations for the connected components analysis.
         """
         batch_size, n_voxels = stat_maps.shape
         enhanced_batch = np.zeros_like(stat_maps)
-        
+
         # Find global thresholds for consistent processing
         global_max = np.max(stat_maps[stat_maps > 0])
         step_size = global_max / self.n_steps
-        
+
         # Process each threshold level across all maps
         for i in range(self.n_steps):
             threshold = (i + 1) * step_size
-            
+
             # Create batch of thresholded images
             thresholded_batch = []
             valid_indices = []
-            
+
             for batch_idx in range(batch_size):
                 stat_map = stat_maps[batch_idx].reshape(spatial_shape)
                 binary_mask = stat_map >= threshold
-                
+
                 if np.any(binary_mask):
                     thresholded_batch.append(binary_mask.astype(np.float32).flatten())
                     valid_indices.append(batch_idx)
-            
+
             if not thresholded_batch:
                 continue
-            
+
             # Process batch with GPU
             results = self._gpu_cc.compute_components_batch(
                 thresholded_images=thresholded_batch,
                 dimensions=spatial_shape,
-                connectivity=self._gpu_connectivity
+                connectivity=self._gpu_connectivity,
             )
-            
+
             # Apply TFCE enhancement for this threshold
             for result_idx, batch_idx in enumerate(valid_indices):
                 result = results[result_idx]
                 labels = result.labels
-                sizes = result.cluster_sizes[1:] if len(result.cluster_sizes) > 1 else []
-                
+                sizes = (
+                    result.cluster_sizes[1:] if len(result.cluster_sizes) > 1 else []
+                )
+
                 # Apply enhancement
                 for component_id in range(1, len(sizes) + 1):
                     component_mask = labels == component_id
@@ -352,8 +371,10 @@ class TFCEProcessor:
                         enhancement = (cluster_size**self.extent_power) * (
                             threshold**self.height_power
                         )
-                        enhanced_batch[batch_idx][component_mask] += enhancement * step_size
-        
+                        enhanced_batch[batch_idx][component_mask] += (
+                            enhancement * step_size
+                        )
+
         return enhanced_batch
 
 

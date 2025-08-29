@@ -1,6 +1,6 @@
 /**
  * Device Manager Implementation
- * 
+ *
  * Handles device detection, capability queries, and device selection
  * for optimal performance across different GPU architectures.
  */
@@ -41,7 +41,7 @@ public:
         static DeviceManager manager;
         return manager;
     }
-    
+
     bool is_device_available(Device device) {
         switch (device) {
             case Device::CPU:
@@ -55,7 +55,7 @@ public:
         }
         return false;
     }
-    
+
     DeviceCapabilities get_device_capabilities(Device device) {
         switch (device) {
             case Device::CPU:
@@ -69,7 +69,7 @@ public:
         }
         return DeviceCapabilities{};
     }
-    
+
     Device select_best_device() {
         // Priority: CUDA > Metal > CPU
         if (get_cuda_capabilities().available) {
@@ -80,30 +80,30 @@ public:
         }
         return Device::CPU;
     }
-    
+
     std::string get_device_info_string(Device device) {
         auto caps = get_device_capabilities(device);
         std::ostringstream oss;
-        
+
         oss << "Device: " << device_name(device) << "\n";
         oss << "  Available: " << (caps.available ? "Yes" : "No") << "\n";
         if (caps.available) {
             oss << "  Name: " << caps.name << "\n";
             oss << "  Memory: " << caps.memory_mb << " MB\n";
             if (device == Device::CUDA) {
-                oss << "  Compute Capability: " << caps.compute_capability_major 
+                oss << "  Compute Capability: " << caps.compute_capability_major
                     << "." << caps.compute_capability_minor << "\n";
                 oss << "  Max Threads/Block: " << caps.max_threads_per_block << "\n";
                 oss << "  SM Count: " << caps.sm_count << "\n";
             }
         }
-        
+
         return oss.str();
     }
 
 private:
     DeviceManager() = default;
-    
+
     DeviceCapabilities get_cpu_capabilities() {
         DeviceCapabilities caps;
         caps.available = true;
@@ -111,17 +111,17 @@ private:
         caps.memory_mb = 8192; // Assume reasonable amount
         return caps;
     }
-    
+
     DeviceCapabilities get_cuda_capabilities() {
         DeviceCapabilities caps;
-        
+
 #ifdef HAVE_CUDA
         int device_count = 0;
         cudaError_t error = cudaGetDeviceCount(&device_count);
-        
+
         if (error == cudaSuccess && device_count > 0) {
             caps.available = true;
-            
+
             // Get properties for first device
             cudaDeviceProp prop;
             error = cudaGetDeviceProperties(&prop, 0);
@@ -135,13 +135,13 @@ private:
             }
         }
 #endif
-        
+
         return caps;
     }
-    
+
     DeviceCapabilities get_metal_capabilities() {
         DeviceCapabilities caps;
-        
+
 #ifdef HAVE_METAL
         // TODO: Implement Metal device detection
         // This would use Metal API to detect and query GPU capabilities
@@ -149,15 +149,15 @@ private:
         caps.name = "Apple GPU";
         caps.memory_mb = 8192; // Conservative estimate
 #endif
-        
+
         return caps;
     }
-    
+
     DeviceCapabilities get_best_device_capabilities() {
         Device best = select_best_device();
         return get_device_capabilities(best);
     }
-    
+
     const char* device_name(Device device) {
         switch (device) {
             case Device::AUTO: return "AUTO";

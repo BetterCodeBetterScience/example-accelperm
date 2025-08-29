@@ -89,8 +89,8 @@ if(HAVE_CUDA)
 endif()
 
 if(HAVE_METAL)
-    target_link_libraries(gpu_connected_components PRIVATE 
-        ${METAL_LIBRARY} 
+    target_link_libraries(gpu_connected_components PRIVATE
+        ${METAL_LIBRARY}
         ${METALPERFORMANCESHADERS_LIBRARY}
         "-framework Foundation"
     )
@@ -116,7 +116,7 @@ install(TARGETS gpu_connected_components
     RUNTIME DESTINATION bin
 )
 
-install(FILES 
+install(FILES
     gpu_connected_components.hpp
     DESTINATION include
 )
@@ -126,7 +126,7 @@ option(BUILD_TESTS "Build test executable" ON)
 if(BUILD_TESTS)
     add_executable(test_gpu_cc test_connected_components.cpp)
     target_link_libraries(test_gpu_cc PRIVATE gpu_connected_components)
-    
+
     # Add test
     enable_testing()
     add_test(NAME gpu_cc_basic_test COMMAND test_gpu_cc)

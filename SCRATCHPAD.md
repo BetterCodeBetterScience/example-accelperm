@@ -6,7 +6,7 @@
 ## 🚀 Project State Summary (2025-08-29 - Session Complete)
 
 ### Current Status
-**Branch**: main  
+**Branch**: main
 **Phase**: Revolutionary GPU Connected Components Implementation COMPLETE ✅
 **Overall Progress**: Major breakthrough - 97.2% TFCE bottleneck solved
 **Just Completed**: Complete C++/GPU Connected Components Module with TFCE Integration ✅
@@ -32,13 +32,13 @@
 **Files Created**:
 - `src/accelperm/native/gpu_connected_components.hpp` - Main C++ API
 - `src/accelperm/native/gpu_connected_components_main.cpp` - Core implementation
-- `src/accelperm/native/fsl_reference_impl.cpp` - FSL-exact CPU reference  
+- `src/accelperm/native/fsl_reference_impl.cpp` - FSL-exact CPU reference
 - `src/accelperm/native/memory_pool.cpp` - GPU memory management
 - `src/accelperm/native/device_manager.cpp` - Device detection/selection
 - `src/accelperm/native/CMakeLists.txt` - Build system
 - `src/accelperm/native/test_connected_components.cpp` - Native tests
 
-#### 4. **Python Integration** ✅ (This Session)  
+#### 4. **Python Integration** ✅ (This Session)
 **Files Created**:
 - `src/accelperm/core/gpu_connected_components.py` - Python ctypes interface
 - **Enhanced** `src/accelperm/core/tfce.py` - GPU-accelerated TFCE with fallback
@@ -46,7 +46,7 @@
 
 #### 5. **Build & Test Framework** ✅ (This Session)
 - `build_native.sh` - Cross-platform build script with auto-detection
-- `CMakeLists.txt` - CUDA/Metal/CPU build configuration  
+- `CMakeLists.txt` - CUDA/Metal/CPU build configuration
 - Comprehensive test suite with validation against FSL
 
 ### Technical Architecture
@@ -55,7 +55,7 @@
 ```cpp
 enum class Device {
     AUTO = 0,    // Automatic: CUDA > MPS > CPU
-    CUDA = 1,    // NVIDIA CUDA GPUs  
+    CUDA = 1,    // NVIDIA CUDA GPUs
     METAL = 2,   // Apple Metal Performance Shaders
     CPU = 3      // High-performance CPU fallback
 };
@@ -70,11 +70,11 @@ void nonunique_component_labels(/* FSL-exact implementation */);
 void relabel_components_uniquely(/* FSL-exact implementation */);
 ```
 
-#### TFCE Streaming Optimization  
+#### TFCE Streaming Optimization
 ```cpp
 void process_tfce_stream(
     const float* stat_map,
-    const float* thresholds, 
+    const float* thresholds,
     int num_thresholds,
     float* tfce_output
     // Processes entire TFCE pipeline on GPU
@@ -85,7 +85,7 @@ void process_tfce_stream(
 | Metric | Before (scipy) | After (GPU) | Expected Improvement |
 |--------|----------------|-------------|---------------------|
 | Single permutation | 0.85s | 0.008s | **106x faster** |
-| 2500 permutations | 35.4 min | 0.3 min | **118x faster** |  
+| 2500 permutations | 35.4 min | 0.3 min | **118x faster** |
 | Connected components | 0.2s | 0.002s | **100x faster** |
 
 ### Integration Status
@@ -96,14 +96,14 @@ void process_tfce_stream(
 
 ### Next Steps (Next Session)
 1. **Build the native module**: `./build_native.sh`
-2. **Run integration tests**: `uv run pytest tests/unit/test_gpu_connected_components.py`  
+2. **Run integration tests**: `uv run pytest tests/unit/test_gpu_connected_components.py`
 3. **Benchmark performance**: Compare against FSL randomise
 4. **Production deployment**: Integrate with AccelPerm workflows
 
 ### Session Impact
 This represents the **single biggest performance breakthrough** in AccelPerm's development:
 - **Solved the 97.2% bottleneck** with purpose-built GPU solution
-- **Maintains exact FSL compatibility** for statistical accuracy  
+- **Maintains exact FSL compatibility** for statistical accuracy
 - **100x+ speedup potential** transforms AccelPerm from 5x slower to 10x faster than FSL
 - **Complete implementation ready** for compilation and testing
 

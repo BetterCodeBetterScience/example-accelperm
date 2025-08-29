@@ -1,6 +1,6 @@
 /**
  * GPU Memory Pool Implementation
- * 
+ *
  * Efficient memory management for GPU connected components processing.
  * Reduces allocation overhead by reusing buffers across multiple operations.
  */
@@ -19,10 +19,10 @@ namespace native {
 class SimpleMemoryPool {
 public:
     SimpleMemoryPool() : total_allocated_(0) {}
-    
+
     void* allocate(size_t size) {
         std::lock_guard<std::mutex> lock(mutex_);
-        
+
         // Find reusable buffer
         auto it = free_buffers_.find(size);
         if (it != free_buffers_.end() && !it->second.empty()) {
@@ -30,7 +30,7 @@ public:
             it->second.pop_back();
             return ptr;
         }
-        
+
         // Allocate new buffer
         void* ptr = std::malloc(size);
         if (ptr) {
@@ -39,23 +39,23 @@ public:
         }
         return ptr;
     }
-    
+
     void deallocate(void* ptr) {
         std::lock_guard<std::mutex> lock(mutex_);
-        
+
         auto it = allocated_buffers_.find(ptr);
         if (it != allocated_buffers_.end()) {
             size_t size = it->second;
             allocated_buffers_.erase(it);
-            
+
             // Return to free pool
             free_buffers_[size].push_back(ptr);
         }
     }
-    
+
     void cleanup() {
         std::lock_guard<std::mutex> lock(mutex_);
-        
+
         // Free all buffers
         for (auto& pair : free_buffers_) {
             for (void* ptr : pair.second) {
@@ -63,20 +63,20 @@ public:
             }
         }
         free_buffers_.clear();
-        
+
         for (auto& pair : allocated_buffers_) {
             std::free(pair.first);
         }
         allocated_buffers_.clear();
-        
+
         total_allocated_ = 0;
     }
-    
+
     size_t get_total_allocated() const {
         std::lock_guard<std::mutex> lock(mutex_);
         return total_allocated_;
     }
-    
+
     ~SimpleMemoryPool() {
         cleanup();
     }
@@ -102,7 +102,7 @@ void initialize_memory_pools() {
 
 void* pool_allocate(Device device, size_t size) {
     initialize_memory_pools();
-    
+
     switch (device) {
         case Device::CPU:
             return cpu_pool->allocate(size);
@@ -113,7 +113,7 @@ void* pool_allocate(Device device, size_t size) {
 
 void pool_deallocate(Device device, void* ptr) {
     initialize_memory_pools();
-    
+
     switch (device) {
         case Device::CPU:
             cpu_pool->deallocate(ptr);
@@ -126,7 +126,7 @@ void pool_deallocate(Device device, void* ptr) {
 
 size_t pool_get_allocated(Device device) {
     initialize_memory_pools();
-    
+
     switch (device) {
         case Device::CPU:
             return cpu_pool->get_total_allocated();

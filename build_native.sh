@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Build script for GPU Connected Components native module
-# 
+#
 # This script compiles the C++ module with appropriate flags for the current platform
 # and available GPU backends (CUDA, Metal).
 

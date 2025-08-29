@@ -17,19 +17,19 @@ events:
       - "CMakeLists.txt:2 (project)"
     message: |
       Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
-      Compiler: /opt/homebrew/opt/llvm/bin/clang++ 
-      Build flags: 
-      Id flags:  
-      
+      Compiler: /opt/homebrew/opt/llvm/bin/clang++
+      Build flags:
+      Id flags:
+
       The output was:
       0
-      
-      
+
+
       Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "a.out"
-      
+
       The CXX compiler identification is Clang, found in:
         /Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/4.0.3/CompilerIdCXX/a.out
-      
+
   -
     kind: "message-v1"
     backtrace:
@@ -68,8 +68,8 @@ events:
         # 199 "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include/Availability.h" 2 3 4
         # 208 "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include/AvailabilityMacros.h" 2 3 4
         # 2 "apple-sdk.cpp" 2
-        
-        
+
+
       Found apple sysroot: /Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk
   -
     kind: "try_compile-v1"
@@ -96,7 +96,7 @@ events:
       cached: true
       stdout: |
         Change Dir: '/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/CMakeScratch/TryCompile-EnH80L'
-        
+
         Run Build Command(s): /opt/homebrew/bin/cmake -E env VERBOSE=1 /usr/bin/make -f Makefile cmTC_c0555/fast
         /Library/Developer/CommandLineTools/usr/bin/make  -f CMakeFiles/cmTC_c0555.dir/build.make CMakeFiles/cmTC_c0555.dir/build
         Building CXX object CMakeFiles/cmTC_c0555.dir/CMakeCXXCompilerABI.cpp.o
@@ -144,7 +144,7 @@ events:
         Framework search paths:
         	/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/System/Library/Frameworks
         /opt/homebrew/opt/llvm/bin/clang++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names  -v -Wl,-v CMakeFiles/cmTC_c0555.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_c0555
-        
+
       exitCode: 0
   -
     kind: "message-v1"
@@ -173,8 +173,8 @@ events:
         collapse include dir [/opt/homebrew/Cellar/llvm/20.1.8/lib/clang/20/include] ==> [/opt/homebrew/Cellar/llvm/20.1.8/lib/clang/20/include]
         collapse include dir [/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include] ==> [/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include]
         implicit include dirs: [/opt/homebrew/Cellar/llvm/20.1.8/include/c++/v1;/opt/homebrew/Cellar/llvm/20.1.8/lib/clang/20/include;/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include]
-      
-      
+
+
   -
     kind: "message-v1"
     backtrace:
@@ -258,8 +258,8 @@ events:
         implicit objs: []
         implicit dirs: [/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/lib;/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/lib/swift]
         implicit fwks: [/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/System/Library/Frameworks]
-      
-      
+
+
   -
     kind: "message-v1"
     backtrace:
@@ -301,7 +301,7 @@ events:
       cached: true
       stdout: |
         Change Dir: '/Users/poldrack/Dropbox/code/agentic-coding/accelperm/build_native/CMakeFiles/CMakeScratch/TryCompile-njZSgq'
-        
+
         Run Build Command(s): /opt/homebrew/bin/cmake -E env VERBOSE=1 /usr/bin/make -f Makefile cmTC_7efea/fast
         /Library/Developer/CommandLineTools/usr/bin/make  -f CMakeFiles/cmTC_7efea.dir/build.make CMakeFiles/cmTC_7efea.dir/build
         Building CXX object CMakeFiles/cmTC_7efea.dir/src.cxx.o
@@ -309,6 +309,6 @@ events:
         Linking CXX executable cmTC_7efea
         /opt/homebrew/bin/cmake -E cmake_link_script CMakeFiles/cmTC_7efea.dir/link.txt --verbose=1
         /opt/homebrew/opt/llvm/bin/clang++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/cmTC_7efea.dir/src.cxx.o -o cmTC_7efea
-        
+
       exitCode: 0
 ...
