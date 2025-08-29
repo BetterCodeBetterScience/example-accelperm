@@ -502,7 +502,7 @@ class TestPerformanceProfiling:
             glm_result = backend.compute_glm(Y, X_perm, contrasts)
 
             # TFCE enhancement (major bottleneck)
-            shape_3d = (50, 60, 50)  # Typical brain dimensions
+            shape_3d = (50, 50, 50)  # Match actual data size: 125000 voxels
             t_stats_3d = glm_result["t_stats"][: np.prod(shape_3d)]
 
             tfce_processor = TFCEProcessor()
