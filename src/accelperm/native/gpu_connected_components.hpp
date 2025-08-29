@@ -46,6 +46,18 @@ struct ConnectedComponentsResult {
 
     ConnectedComponentsResult()
         : num_clusters(0), computation_time_ms(0.0), device_used(Device::CPU) {}
+    
+    ConnectedComponentsResult(
+        std::vector<int>&& labels,
+        std::vector<int>&& cluster_sizes,
+        int num_clusters,
+        double computation_time_ms,
+        Device device_used
+    ) : labels(std::move(labels)),
+        cluster_sizes(std::move(cluster_sizes)),
+        num_clusters(num_clusters),
+        computation_time_ms(computation_time_ms),
+        device_used(device_used) {}
 };
 
 // Forward declarations for implementation classes
@@ -215,6 +227,13 @@ private:
         Connectivity connectivity
     );
 };
+
+// Metal-optimized connected components implementation
+ConnectedComponentsResult metal_optimized_connected_components(
+    const std::vector<float>& data,
+    const std::vector<int>& dimensions,
+    Connectivity connectivity
+);
 
 // Utility functions for FSL compatibility testing
 namespace fsl_compat {

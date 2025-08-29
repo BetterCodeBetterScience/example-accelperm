@@ -302,13 +302,15 @@ class GPUOptimizedBackend(Backend):
 
         if need_tfce:
             null_max_tfce = np.zeros((n_contrasts, n_permutations), dtype=np.float32)
-            # Initialize TFCE processor once
+            # Initialize TFCE processor once with native GPU acceleration
             from accelperm.core.tfce import TFCEProcessor
 
             tfce_processor = TFCEProcessor(
                 height_power=correction_params.get("tfce_height", 2.0),
                 extent_power=correction_params.get("tfce_extent", 0.5),
                 connectivity=correction_params.get("tfce_connectivity", 26),
+                use_gpu=correction_params.get("use_native_gpu", True),
+                gpu_device=correction_params.get("gpu_device", "auto"),
             )
 
         # Calculate chunk size with aggressive optimization
@@ -633,7 +635,7 @@ class GPUOptimizedBackend(Backend):
             # Need to compute contrast @ (X'X)^(-1) @ contrast^T for each permutation
             contrast_expanded = contrast.unsqueeze(0).expand(n_permutations, 1, -1)  # [n_perm, 1, n_reg]
             contrast_transposed = contrast_expanded.transpose(1, 2)  # [n_perm, n_reg, 1]
-            
+
             contrast_var = (
                 torch.bmm(
                     torch.bmm(contrast_expanded, XtX_inv_batch),
@@ -929,14 +931,16 @@ class GPUOptimizedBackend(Backend):
         """GPU-native TFCE approximation to eliminate CPU bottleneck."""
         max_tfce_values = np.zeros((n_contrasts, chunk_size_actual))
 
-        # Try GPU-native TFCE approximation first (much faster)
-        try:
-            max_tfce_values = self._gpu_native_tfce_approximation(
-                chunk_t_stats_gpu, spatial_shape, n_contrasts, chunk_size_actual
-            )
-            return max_tfce_values
-        except Exception:
-            pass  # Fallback to traditional approach
+        # DISABLED: GPU-native TFCE approximation - force native GPU library usage instead
+        # The approximation was preventing the use of the native C++/GPU connected components
+        # library which provides 14x speedup. Force fallback to use native GPU acceleration.
+        # try:
+        #     max_tfce_values = self._gpu_native_tfce_approximation(
+        #         chunk_t_stats_gpu, spatial_shape, n_contrasts, chunk_size_actual
+        #     )
+        #     return max_tfce_values
+        # except Exception:
+        #     pass  # Fallback to traditional approach
 
         # Fallback: hybrid CPU-GPU approach (still faster than pure CPU)
         for c_idx in range(n_contrasts):

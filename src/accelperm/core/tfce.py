@@ -371,9 +371,22 @@ class TFCEProcessor:
                         enhancement = (cluster_size**self.extent_power) * (
                             threshold**self.height_power
                         )
-                        enhanced_batch[batch_idx][component_mask] += (
-                            enhancement * step_size
-                        )
+                        # Fix indexing: both enhanced_batch[batch_idx] and component_mask are 1D arrays
+                        # Ensure they have the same length and use proper boolean indexing
+                        if len(component_mask) == len(enhanced_batch[batch_idx]):
+                            enhanced_batch[batch_idx][component_mask] += (
+                                enhancement * step_size
+                            )
+                        else:
+                            # Fallback: reshape labels to match voxel dimensions if needed
+                            if len(component_mask) == np.prod(spatial_shape):
+                                # Labels is flattened, enhanced_batch row should also be flattened
+                                enhanced_batch[batch_idx][component_mask] += (
+                                    enhancement * step_size
+                                )
+                            else:
+                                # Skip this component due to dimension mismatch
+                                continue
 
         return enhanced_batch
 
